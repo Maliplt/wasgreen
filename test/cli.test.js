@@ -204,7 +204,7 @@ test('several runs at the same time', async (t) => {
     const c = wgSpawn(dir, [...CHECK, '--', String(i)], { stdio: ['ignore', 'pipe', 'pipe'] });
     let err = '';
     c.stderr.on('data', (d) => (err += d));
-    c.on('close', (code) => done([code, /41 files remembered/.test(err)]));
+    c.on('close', (code) => done([code, /41 files remembered/.test(err) || err]));
   })));
   assert.deepEqual(codes, Array(5).fill([0, true]));
   assert.equal(log(dir).length, 5);

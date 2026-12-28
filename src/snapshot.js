@@ -44,10 +44,26 @@ function shadowDir(repo) {
     // Another run may do the same right now, so never leave half a file.
     const tmp = `${file}.${process.pid}`;
     fs.writeFileSync(tmp, text);
-    fs.renameSync(tmp, file);
+    patiently(() => fs.renameSync(tmp, file));
   }
   return dir;
 }
+
+/** Windows refuses to replace or remove a file while another run reads it. That takes a moment only. @param {() => void} act */
+function patiently(act) {
+  for (let left = 50; ; left--) {
+    try {
+      return act();
+    } catch (e) {
+      const code = /** @type {NodeJS.ErrnoException} */ (e).code ?? '';
+      if (process.platform !== 'win32' || !left || !['EPERM', 'EACCES', 'EBUSY'].includes(code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+}
+
+/** @param {string} file */
+const remove = (file) => patiently(() => fs.rmSync(file, { force: true }));
 
 /** @param {number} pid */
 function alive(pid) {
@@ -71,7 +87,7 @@ function takeIndex(dir) {
     try {
       fs.writeFileSync(lock, String(process.pid), { flag: 'wx' });
       fs.rmSync(`${main}.lock`, { force: true }); // left by a killed run
-      return { index: main, release: () => fs.rmSync(lock, { force: true }) };
+      return { index: main, release: () => remove(lock) };
     } catch (e) {
       if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'EEXIST') break;
       let owner = 0;
@@ -81,7 +97,7 @@ function takeIndex(dir) {
         age = Date.now() - fs.statSync(lock).mtimeMs;
       } catch {}
       if (owner ? alive(owner) && age < 600_000 : age < 5000) break;
-      fs.rmSync(lock, { force: true });
+      remove(lock);
     }
   }
   const index = path.join(dir, `index.${process.pid}.${crypto.randomBytes(3).toString('hex')}`);
@@ -94,7 +110,7 @@ function takeIndex(dir) {
   } catch {
     fs.rmSync(index, { force: true });
   }
-  return { index, release: () => [index, `${index}.lock`].forEach((f) => fs.rmSync(f, { force: true })) };
+  return { index, release: () => [index, `${index}.lock`].forEach(remove) };
 }
 
 /** @param {string} out ls-files -s -z @returns {Map<string,{mode:string, oid:string}>} */
