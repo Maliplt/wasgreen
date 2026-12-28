@@ -1,0 +1,57 @@
+{
+  "name": "wasgreen",
+  "version": "0.1.0",
+  "description": "It worked 20 minutes ago. See what changed since your tests were last green, and go back if you want.",
+  "type": "module",
+  "bin": {
+    "wasgreen": "bin/wasgreen.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "bin",
+    "src",
+    "index.d.ts",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node scripts/demo.js",
+    "bench": "node scripts/bench.js"
+  },
+  "keywords": [
+    "git",
+    "tests",
+    "test-runner",
+    "diff",
+    "undo",
+    "restore",
+    "snapshot",
+    "checkpoint",
+    "flaky-tests",
+    "regression",
+    "claude-code",
+    "hooks",
+    "ai-agents",
+    "cli"
+  ],
+  "author": "Maliplt",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maliplt/wasgreen.git"
+  },
+  "homepage": "https://github.com/Maliplt/wasgreen#readme",
+  "bugs": {
+    "url": "https://github.com/Maliplt/wasgreen/issues"
+  }
+}
