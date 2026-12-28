@@ -211,7 +211,7 @@ export async function snapshot(repo, { maxFile = fileLimit(repo) } = {}) {
       if (p && !real.has(p) && !/(^|\/)node_modules\//.test(p)) look(p, true);
     }
 
-    const fill = async (/** @type {string[]} */ list) => {
+    const once = async (/** @type {string[]} */ list) => {
       const keep = new Set(list);
       let info = '';
       const zero = '0'.repeat(repo.sha256 ? 64 : 40);
@@ -227,6 +227,18 @@ export async function snapshot(repo, { maxFile = fileLimit(repo) } = {}) {
       if (info) await git(['update-index', '-z', '--index-info'], { ...own, input: info });
       await git(['-c', 'core.looseCompression=1', 'update-index', '-z', '--add', '--remove', '--replace', '--stdin'], { ...own, input: list.length ? `${list.join('\0')}\0` : '' });
       return (await git(['write-tree'], own)).out.trim();
+    };
+    const fill = async (/** @type {string[]} */ list) => {
+      for (let left = 20; ; left--) {
+        try {
+          return await once(list);
+        } catch (e) {
+          // Two runs that save the same file at the same moment: on Windows git gives up for one of them.
+          const clash = process.platform === 'win32' && e instanceof GitError && /unable to (write|create|rename)[^\n]*(Permission denied|File exists)/i.test(e.stderr);
+          if (!clash || !left) throw e;
+          await new Promise((resolve) => setTimeout(resolve, 20 + Math.random() * 80));
+        }
+      }
     };
     let list = paths;
     let tree;
