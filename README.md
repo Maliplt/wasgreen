@@ -8,8 +8,6 @@ It worked 20 minutes ago. What changed since?
 npx wasgreen npm test
 ```
 
-> Not on npm yet. Until then, run it from GitHub: `npx github:Maliplt/wasgreen npm test`.
-
 ![npm test is red, and wasgreen shows the three lines that changed since it was last green](assets/demo.svg)
 
 (Real output of a small demo shop. Only the stack trace is cut, at `[...]`.)
